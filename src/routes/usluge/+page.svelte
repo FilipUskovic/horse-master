@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { reveal } from '$lib/actions/reveal';
+	import Img from '$lib/components/Img.svelte';
 	import SEO from '$lib/components/SEO.svelte';
 	import { SERVICES } from '$lib/data/services';
 	import type { ServiceItem } from '$lib/types';
@@ -9,14 +10,6 @@
 	let activeServiceId = $state<string>(SERVICES[0].id);
 
 	onMount(() => {
-		const hash = window.location.hash;
-		if (hash) {
-			const target = document.querySelector(hash);
-			if (target) {
-				setTimeout(() => target.scrollIntoView({ behavior: 'smooth' }), 250);
-			}
-		}
-
 		const sections = SERVICES.map((s) => document.getElementById(s.id)).filter(
 			(el): el is HTMLElement => Boolean(el)
 		);
@@ -110,8 +103,9 @@
 						class="lg:col-span-6 {i % 2 === 1 ? 'lg:order-2' : ''}"
 					>
 						<div class="group relative aspect-[4/3] sm:aspect-[16/11] rounded-[2rem] overflow-hidden surface-card">
-							<img
+							<Img
 								src={usluga.img}
+								sizes="(min-width: 1024px) 600px, 100vw"
 								alt={getTitle(usluga)}
 								loading={i === 0 ? 'eager' : 'lazy'}
 								decoding="async"

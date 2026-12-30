@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { SITE_URL as siteUrl } from '$lib/site';
 	import { locale, t } from 'svelte-i18n';
 
 	let {
@@ -9,8 +10,6 @@
 		type = 'website'
 	} = $props();
 
-	const siteUrl = 'https://horsemaster.hr';
-
 	let seoTitle = $derived(title ?? $t('seo.default_title'));
 	let fullTitle = $derived(
 		seoTitle.toLowerCase().includes('horse master') ||
@@ -19,7 +18,7 @@
 			: `${seoTitle} | Horse Master`
 	);
 	let seoDesc = $derived(description ?? $t('seo.default_description'));
-	let canonicalUrl = $derived(`${siteUrl}${page.url.pathname === '/' ? '' : page.url.pathname}`);
+	let canonicalUrl = $derived(`${siteUrl}${page.url.pathname}`);
 	let fullImageUrl = $derived(image.startsWith('http') ? image : `${siteUrl}${image}`);
 	let locationName = $derived($locale === 'en' ? 'Croatia' : 'Hrvatska');
 	let ogLocale = $derived($locale === 'en' ? 'en_US' : 'hr_HR');

@@ -6,6 +6,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import RichEditor from '$lib/components/RichEditor.svelte';
+	import { hasText } from '$lib/html';
 	import { compressImage } from '$lib/ImageUtils';
 	import { setAppLocale } from '$lib/i18n';
 	import { supabase } from '$lib/supabase';
@@ -75,18 +76,12 @@
 		return cleaned || 'image';
 	}
 
-	function extractStoragePath(imageUrl: string): string | null {
-		const marker = '/storage/v1/object/public/photos/';
-		const idx = imageUrl.indexOf(marker);
-		if (idx !== -1) {
-			return decodeURIComponent(imageUrl.slice(idx + marker.length).split('?')[0]);
-		}
-		const fallback = imageUrl.split('/').pop()?.split('?')[0];
-		return fallback ? decodeURIComponent(fallback) : null;
-	}
-
-	function stripHtml(html: string): string {
-		return html.replace(/<[^>]*>/g, '').trim();
+	/** Removes an uploaded file. A leftover file is harmless, so a failure here is only logged. */
+	async function removeStoredFile(imageUrl: string | null) {
+		const path = imageUrl?.split('/storage/v1/object/public/photos/')[1]?.split('?')[0];
+		if (!path) return;
+		const { error } = await supabase.storage.from('photos').remove([decodeURIComponent(path)]);
+		if (error) console.error('Datoteka nije obrisana:', error.message);
 	}
 
 	async function refreshData() {
@@ -166,7 +161,8 @@
 					title_en: titleEn.trim(),
 					description: description.trim(),
 					description_en: descriptionEn.trim(),
-					display_order: galleryItems.length
+					// max + 1, not length: after a delete the length can repeat an existing order
+					display_order: Math.max(-1, ...galleryItems.map((g) => g.display_order ?? -1)) + 1
 				}
 			]);
 
@@ -190,13 +186,10 @@
 
 	async function deletePhoto(id: string, imageUrl: string) {
 		try {
-			const storagePath = extractStoragePath(imageUrl);
-			if (storagePath) {
-				const { error: storageError } = await supabase.storage.from('photos').remove([storagePath]);
-				if (storageError) throw storageError;
-			}
+			// Row first: if this fails, the photo must still exist for the page that shows it
 			const { error: dbError } = await supabase.from('gallery').delete().eq('id', id);
 			if (dbError) throw dbError;
+			await removeStoredFile(imageUrl);
 
 			toast.add('toast.gallery_deleted', 'success');
 			await refreshData();
@@ -220,7 +213,7 @@
 	}
 
 	async function uploadNews() {
-		if (!newsTitle.trim() || !stripHtml(newsContent)) {
+		if (!newsTitle.trim() || !hasText(newsContent)) {
 			toast.add('toast.required', 'error');
 			return;
 		}
@@ -245,7 +238,7 @@
 				title: newsTitle.trim(),
 				title_en: newsTitleEn.trim(),
 				content: newsContent,
-				content_en: newsContentEn,
+				content_en: hasText(newsContentEn) ? newsContentEn : '',
 				image_url: finalImageUrl
 			};
 
@@ -274,18 +267,9 @@
 
 	async function deleteNews(id: string, imageUrl: string | null) {
 		try {
-			if (imageUrl) {
-				const storagePath = extractStoragePath(imageUrl);
-				if (storagePath) {
-					const pathWithPrefix = storagePath.startsWith('news/') ? storagePath : `news/${storagePath}`;
-					const { error: storageError } = await supabase.storage
-						.from('photos')
-						.remove([pathWithPrefix]);
-					if (storageError) throw storageError;
-				}
-			}
 			const { error: dbError } = await supabase.from('updates').delete().eq('id', id);
 			if (dbError) throw dbError;
+			await removeStoredFile(imageUrl);
 
 			toast.add('toast.news_deleted', 'success');
 			if (editingId === id) {
@@ -356,6 +340,7 @@
 		} catch (err) {
 			console.error(err);
 			toast.add('admin.save_order_error', 'error');
+			await refreshData();
 		}
 	}
 </script>
@@ -593,7 +578,7 @@
 					</div>
 
 					<div
-						use:dndzone={{ items: galleryItems, flipDurationMs }}
+						use:dndzone={{ items: galleryItems, flipDurationMs, dropTargetStyle: {}, delayTouchStart: true }}
 						onconsider={handleDndConsider}
 						onfinalize={handleDndFinalize}
 						class="grid grid-cols-2 sm:grid-cols-3 gap-5 min-h-[200px]"

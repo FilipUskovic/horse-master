@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { reveal } from '$lib/actions/reveal';
 	import NewsModal from '$lib/components/NewsModal.svelte';
+	import Img from '$lib/components/Img.svelte';
 	import SEO from '$lib/components/SEO.svelte';
 	import { SERVICES } from '$lib/data/services';
 	import type { NewsPost } from '$lib/types';
@@ -29,35 +30,35 @@
 
 <SEO title={$t('home.seo_title')} description={$t('home.seo_desc')} />
 
-<!-- 2027 Editorial Hero (immediate SSR render, zero LCP delay) -->
-<section class="relative min-h-[100svh] w-full flex flex-col justify-end overflow-hidden bg-brandDark">
-	<div class="absolute inset-0 z-0">
-		<img
-			src="/images/Prva.PNG"
-			alt="HorseMaster Hero"
-			class="w-full h-full object-cover object-top brightness-95 contrast-[1.06]"
-			fetchpriority="high"
-			decoding="sync"
-		/>
-		<!-- Multi-stop cinema scrims preserving subject upper framing -->
-		<div class="absolute inset-0 bg-gradient-to-t from-brandDark via-brandDark/65 to-brandDark/30"></div>
-		<div class="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-brandDark to-transparent"></div>
-		<div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,transparent_35%,rgba(6,7,10,0.85)_100%)]"></div>
-	</div>
+<!-- Hero: the emblem from Prva.PNG, faded out where its own wordmark starts so the h1 takes over -->
+<section class="hero relative min-h-[100svh] w-full flex flex-col justify-center overflow-hidden">
+	<div
+		class="hero-content relative z-10 max-w-7xl mx-auto w-full px-6 pt-20 sm:pt-24 pb-28 lg:pb-16 text-center flex flex-col items-center"
+	>
+		<div class="hero-emblem relative">
+			<Img
+				src="/images/Prva.PNG"
+				alt="HorseMaster Hero"
+				width="1024"
+				height="1024"
+				sizes="(min-width: 768px) 800px, 125vw"
+				class="absolute max-w-none"
+				fetchpriority="high"
+			/>
+		</div>
 
-	<div class="relative z-20 max-w-7xl mx-auto w-full px-6 pt-32 pb-24 sm:pb-16 lg:pb-20 text-center flex flex-col items-center">
-		<div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full surface-glass mb-6">
+		<div class="relative inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full surface-glass mt-2 mb-5">
 			<span class="w-1.5 h-1.5 rounded-full bg-brandAccent"></span>
 			<span class="font-mono text-[10px] sm:text-xs uppercase tracking-[0.35em] text-brandLight/90">
 				{$t('home.hero_est')}
 			</span>
 		</div>
 
-		<h1 class="font-display text-6xl sm:text-8xl lg:text-[7.5rem] font-semibold tracking-tight leading-[0.92] text-brandLight mb-8">
+		<h1 class="relative font-display whitespace-nowrap text-[14vw] sm:text-8xl font-semibold tracking-tight leading-[0.95] text-brandLight mb-6 sm:mb-8">
 			Horse <span class="italic text-brandAccent blue-glow">Master</span>
 		</h1>
 
-		<div class="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto">
+		<div class="relative flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto">
 			<a href="/contact" class="btn-primary w-full sm:w-auto">
 				<span>{$t('home.hero_btn_collab')}</span>
 				<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -111,9 +112,10 @@
 				>
 					<!-- Real service image atmospheric backdrop -->
 					<div class="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-						<img
+						<Img
 							src={service.img}
 							alt=""
+							sizes="(min-width: 1024px) 420px, (min-width: 768px) 50vw, 100vw"
 							loading="lazy"
 							decoding="async"
 							class="w-full h-full object-cover opacity-20 grayscale group-hover:opacity-40 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700 ease-quint"
@@ -190,7 +192,6 @@
 						use:reveal={i * 100}
 						onclick={() => openNews(post)}
 						class="group w-full text-left surface-card rounded-[2rem] overflow-hidden hover:border-brandBlue/40 hover:-translate-y-1.5 transition-all duration-500 ease-quint flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandAccent"
-						aria-label={`Otvori vijest: ${getNewsTitle(post)}`}
 					>
 						{#if post.image_url}
 							<div class="aspect-[16/10] w-full overflow-hidden">
@@ -253,3 +254,39 @@
 {/if}
 
 <NewsModal post={selectedNews} onClose={closeNews} modalTagKey="home.news_modal_tag" />
+
+<style>
+	.hero {
+		background: radial-gradient(ellipse 75% 60% at 50% 34%, #0d1f4f 0%, #0a1430 45%, #06070a 100%);
+	}
+
+	/* Crop box around the emblem: x 14-88%, y 10-57.5% of the square picture */
+	.hero-emblem {
+		width: min(92vw, 72svh, 44rem);
+		aspect-ratio: 74 / 47.5;
+	}
+	.hero-emblem :global(img) {
+		width: 135.14%;
+		height: auto;
+		left: -18.92%;
+		top: -21.05%;
+		-webkit-mask:
+			linear-gradient(to bottom, transparent 1%, #000 11%, #000 56%, transparent 59%),
+			linear-gradient(to right, transparent 2%, #000 17%, #000 83%, transparent 98%);
+		-webkit-mask-composite: source-in;
+		mask:
+			linear-gradient(to bottom, transparent 1%, #000 11%, #000 56%, transparent 59%),
+			linear-gradient(to right, transparent 2%, #000 17%, #000 83%, transparent 98%);
+		mask-composite: intersect;
+	}
+
+	/* Slide the buttons out of the way while the cookie notice is open */
+	.hero-content {
+		transition: padding-bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	@media (max-width: 1023px) {
+		:global(body:has([data-cookie-banner])) .hero-content {
+			padding-bottom: 12.5rem;
+		}
+	}
+</style>

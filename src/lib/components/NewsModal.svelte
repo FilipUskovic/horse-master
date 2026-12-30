@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { fade, fly } from 'svelte/transition';
+	import { modal } from '$lib/actions/modal';
+	import { hasText } from '$lib/html';
 	import type { NewsPost } from '$lib/types';
 	import { locale, t } from 'svelte-i18n';
 
@@ -19,7 +21,8 @@
 	}
 
 	function getContent(item: NewsPost) {
-		if ($locale === 'en' && item.content_en) return item.content_en;
+		// The editor stores an empty field as '<p></p>', so check for real text.
+		if ($locale === 'en' && item.content_en && hasText(item.content_en)) return item.content_en;
 		return item.content;
 	}
 </script>
@@ -34,6 +37,7 @@
 
 {#if post}
 	<div
+		use:modal
 		data-modal="fullscreen"
 		class="fixed inset-0 z-[1100] bg-brandDark/95 backdrop-blur-xl flex items-center justify-center p-4 md:p-10"
 		transition:fade={{ duration: 250 }}
@@ -43,6 +47,7 @@
 	>
 		<button
 			type="button"
+			tabindex="-1"
 			class="absolute inset-0 w-full h-full cursor-zoom-out appearance-none bg-transparent border-none"
 			onclick={onClose}
 			aria-label={$t('news_page.close')}
@@ -68,7 +73,7 @@
 			{#if post.image_url}
 				<div class="-mt-14 h-[34vh] md:h-[44vh] w-full relative overflow-hidden">
 					<img src={post.image_url} alt={getTitle(post)} class="w-full h-full object-cover" />
-					<div class="absolute inset-0 bg-gradient-to-t from-brandSurface via-brandSurface/30 to-transparent"></div>
+					<div class="absolute inset-x-0 top-0 -bottom-px bg-gradient-to-t from-brandSurface via-brandSurface/30 to-transparent"></div>
 				</div>
 			{/if}
 
@@ -96,9 +101,3 @@
 		</div>
 	</div>
 {/if}
-
-<style>
-	:global(body:has([role='dialog'])) {
-		overflow: hidden;
-	}
-</style>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fade, scale } from 'svelte/transition';
 	import { quintOut } from 'svelte/easing';
+	import { modal } from '$lib/actions/modal';
 	import { t } from 'svelte-i18n';
 
 	let {
@@ -32,14 +33,17 @@
 
 {#if show}
 	<div
+		use:modal
 		data-modal="fullscreen"
 		class="fixed inset-0 z-[1100] flex items-center justify-center p-6 bg-brandDark/90 backdrop-blur-xl"
 		transition:fade={{ duration: 250 }}
 		role="dialog"
 		aria-modal="true"
+		aria-labelledby="confirm-modal-title"
 	>
 		<button
 			type="button"
+			tabindex="-1"
 			class="absolute inset-0 w-full h-full cursor-default bg-transparent border-none outline-none"
 			onclick={handleCancel}
 			aria-label={$t('modal.close')}
@@ -60,7 +64,7 @@
 				!
 			</div>
 
-			<h3 class="font-display text-3xl font-semibold italic text-brandLight mb-3">
+			<h3 id="confirm-modal-title" class="font-display text-3xl font-semibold italic text-brandLight mb-3">
 				{title ?? $t('modal.title')}
 			</h3>
 
@@ -88,9 +92,3 @@
 		</div>
 	</div>
 {/if}
-
-<style>
-	:global(body:has([role='dialog'])) {
-		overflow: hidden;
-	}
-</style>

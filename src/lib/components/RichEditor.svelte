@@ -18,7 +18,8 @@
 		editor = new Editor({
 			element,
 			extensions: [
-				StarterKit,
+				// Link is configured below; StarterKit would register it a second time
+				StarterKit.configure({ link: false }),
 				Link.configure({
 					openOnClick: false,
 					autolink: true,
@@ -51,7 +52,7 @@
 	});
 
 	$effect(() => {
-		if (editor && value !== editor.getHTML()) {
+		if (editor && !(editor.isEmpty && !value) && value !== editor.getHTML()) {
 			editor.commands.setContent(value);
 		}
 	});
@@ -239,7 +240,7 @@
 		outline: none;
 	}
 
-	:global(.tiptap p.is-editor-empty:first-child::before) {
+	:global(.tiptap > p:only-child:has(> br.ProseMirror-trailingBreak:only-child)::before) {
 		content: var(--placeholder-text);
 		float: left;
 		color: rgba(152, 162, 179, 0.45);
