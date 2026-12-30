@@ -41,7 +41,7 @@
 			<p class="text-brandAccent font-mono text-xs uppercase tracking-[0.35em]">
 				{$t('portfolio.tag')}
 			</p>
-			<h1 class="font-display text-6xl sm:text-8xl lg:text-[8.5rem] font-semibold uppercase tracking-tight leading-[0.88]">
+			<h1 class="font-display text-5xl min-[400px]:text-6xl sm:text-8xl lg:text-[8.5rem] font-semibold uppercase tracking-tight leading-[0.88]">
 				{$t('portfolio.title_main')}<span class="italic text-stroke-white blue-glow">{$t('portfolio.title_highlight')}</span>
 			</h1>
 		</div>

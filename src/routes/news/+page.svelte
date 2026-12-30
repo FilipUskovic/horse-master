@@ -41,7 +41,6 @@
 						use:reveal={(i % 6) * 60}
 						onclick={() => openNews(post)}
 						class="group w-full text-left surface-card rounded-[2rem] overflow-hidden hover:border-brandBlue/40 hover:-translate-y-1.5 transition-all duration-500 ease-quint flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandAccent"
-						aria-label={`Otvori vijest: ${getTitle(post)}`}
 					>
 						{#if post.image_url}
 							<div class="aspect-[16/10] w-full overflow-hidden">

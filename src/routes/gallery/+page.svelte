@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { scale } from 'svelte/transition';
 	import { quintOut } from 'svelte/easing';
+	import { modal } from '$lib/actions/modal';
 	import { reveal } from '$lib/actions/reveal';
+	import Img from '$lib/components/Img.svelte';
 	import SEO from '$lib/components/SEO.svelte';
 	import type { GalleryImage } from '$lib/types';
 	import { locale, t } from 'svelte-i18n';
@@ -131,7 +133,7 @@
 
 		<!-- Asymmetric Editorial Bento Grid -->
 		{#if allImages.length > 0}
-			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 auto-rows-[260px] sm:auto-rows-[280px]">
+			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 grid-flow-dense gap-4 sm:gap-5 auto-rows-[260px] sm:auto-rows-[280px]">
 				{#each allImages as img, i (img.id ?? img.image_url)}
 					<button
 						type="button"
@@ -145,8 +147,9 @@
 							: ''} {img.size === 'wide' ? 'sm:col-span-2 lg:col-span-2' : ''}"
 						aria-label={getDisplayTitle(img)}
 					>
-						<img
+						<Img
 							src={img.image_url}
+							sizes={img.size === 'large' ? '(min-width: 640px) 800px, 100vw' : '(min-width: 640px) 620px, 100vw'}
 							alt={getDisplayTitle(img)}
 							loading={i < 6 ? 'eager' : 'lazy'}
 							decoding="async"
@@ -184,6 +187,7 @@
 <!-- 2027 Lightbox -->
 {#if currentImage && selectedIndex !== null}
 	<div
+		use:modal
 		data-modal="fullscreen"
 		class="fixed inset-0 z-[1100] bg-[#050608] flex flex-col justify-between"
 		role="dialog"
@@ -230,6 +234,7 @@
 		>
 			<button
 				type="button"
+				tabindex="-1"
 				class="absolute inset-0 w-full h-full bg-transparent border-none cursor-zoom-out"
 				onclick={closeImage}
 				aria-label={$t('gallery_page.close')}
@@ -283,7 +288,7 @@
 								: 'opacity-45 hover:opacity-80'}"
 							aria-label={getDisplayTitle(thumb)}
 						>
-							<img src={thumb.image_url} alt="" class="w-full h-full object-cover" loading="lazy" />
+							<Img src={thumb.image_url} alt="" sizes="96px" class="w-full h-full object-cover" loading="lazy" />
 						</button>
 					{/each}
 				</div>
@@ -291,9 +296,3 @@
 		{/if}
 	</div>
 {/if}
-
-<style>
-	:global(body:has([role='dialog'])) {
-		overflow: hidden;
-	}
-</style>

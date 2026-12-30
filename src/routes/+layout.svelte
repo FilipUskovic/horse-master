@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../app.css';
-	import { browser } from '$app/environment';
+	import { onMount } from 'svelte';
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import favicon from '$lib/assets/favicon.svg';
@@ -8,6 +8,7 @@
 	import Footer from '$lib/components/Footer.svelte';
 	import Navbar from '$lib/components/Navbar.svelte';
 	import Toaster from '$lib/components/Toaster.svelte';
+	import { getSavedLocale } from '$lib/i18n';
 	import { locale } from 'svelte-i18n';
 
 	let { children } = $props();
@@ -15,9 +16,11 @@
 	const hideLayout = $derived(page.url.pathname.startsWith('/admin'));
 
 	$effect(() => {
-		if (browser && $locale) {
-			document.documentElement.lang = $locale === 'en' ? 'en' : 'hr';
-		}
+		document.documentElement.lang = $locale === 'en' ? 'en' : 'hr';
+	});
+
+	onMount(() => {
+		if (getSavedLocale() === 'en') locale.set('en');
 	});
 
 	onNavigate((navigation) => {

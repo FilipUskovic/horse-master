@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { reveal } from '$lib/actions/reveal';
+	import Img from '$lib/components/Img.svelte';
 	import SEO from '$lib/components/SEO.svelte';
 	import { t } from 'svelte-i18n';
 
@@ -18,10 +19,10 @@
 	<!-- Editorial Hero -->
 	<section class="relative min-h-[76vh] md:min-h-[88vh] w-full flex flex-col justify-end overflow-hidden">
 		<div class="absolute inset-0">
-			<img
+			<Img
 				src="/images/image00001.jpeg"
 				alt="HorseMaster Prestige Hero"
-				class="w-full h-full object-cover opacity-55 contrast-110"
+				class="w-full h-full object-cover object-[50%_22%] opacity-55 contrast-110"
 				fetchpriority="high"
 			/>
 			<div class="absolute inset-0 bg-gradient-to-t from-brandDark via-brandDark/55 to-brandDark/40"></div>
@@ -64,8 +65,9 @@
 				class="group relative min-h-[540px] lg:min-h-[640px] w-full rounded-[2.5rem] overflow-hidden surface-card flex flex-col justify-end"
 			>
 				<div class="absolute inset-0 overflow-hidden">
-					<img
+					<Img
 						src="/images/image00007.jpeg"
+						sizes="(min-width: 1024px) 860px, 200vw"
 						alt="Filmska produkcija"
 						loading="lazy"
 						class="w-full h-full object-cover opacity-65 transition-transform duration-1000 ease-quint group-hover:scale-105"

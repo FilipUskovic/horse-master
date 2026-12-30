@@ -34,16 +34,16 @@
 	<div
 		data-cookie-banner
 		transition:fly={{ y: 36, duration: 450, easing: quintOut }}
-		class="fixed bottom-24 lg:bottom-5 right-4 left-4 lg:left-auto lg:max-w-xl z-40 pointer-events-none"
+		class="fixed bottom-24 lg:bottom-2 inset-x-4 lg:mx-auto lg:max-w-4xl z-40 pointer-events-none"
 	>
 		<div
-			class="pointer-events-auto surface-glass p-4 sm:px-5 sm:py-4 rounded-2xl sm:rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+			class="pointer-events-auto surface-glass p-3.5 lg:px-4 lg:py-2 rounded-2xl flex items-center justify-between gap-3.5"
 			role="region"
 			aria-label={$t('cookies.title')}
 		>
 			<div class="flex items-start sm:items-center gap-3.5 min-w-0">
 				<div
-					class="p-2.5 bg-brandBlue/15 rounded-xl text-brandAccent border border-brandBlue/25 shrink-0"
+					class="hidden sm:block p-2.5 bg-brandBlue/15 rounded-xl text-brandAccent border border-brandBlue/25 shrink-0"
 				>
 					<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
 						<path
@@ -59,7 +59,7 @@
 					<h3 class="text-brandLight font-bold uppercase tracking-[0.16em] text-[10px] mb-0.5">
 						{$t('cookies.title')}
 					</h3>
-					<p class="text-brandMuted text-xs leading-snug">
+					<p class="text-brandMuted text-[11px] sm:text-xs leading-snug">
 						{$t('cookies.message')}
 					</p>
 				</div>
@@ -68,7 +68,7 @@
 			<button
 				type="button"
 				onclick={accept}
-				class="w-full sm:w-auto shrink-0 py-2.5 px-5 bg-brandLight text-brandDark hover:bg-brandBlue hover:text-white font-bold rounded-full transition-all duration-300 ease-quint uppercase tracking-[0.18em] text-[10px] active:scale-[0.98]"
+				class="shrink-0 py-2.5 px-4 sm:px-5 bg-brandLight text-brandDark hover:bg-brandBlue hover:text-white font-bold rounded-full transition-all duration-300 ease-quint uppercase tracking-[0.18em] text-[10px] active:scale-[0.98]"
 				aria-label={$t('cookies.aria_accept')}
 			>
 				{$t('cookies.btn_accept')}

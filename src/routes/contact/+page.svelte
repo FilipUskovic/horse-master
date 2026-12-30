@@ -96,6 +96,7 @@
 				name = '';
 				email = '';
 				message = '';
+				selectedServiceId = null;
 			} else {
 				statusMessage = result.message || $t('errors_form.network_error');
 			}
@@ -259,6 +260,7 @@
 						{#if statusMessage}
 							<div
 								transition:slide
+								role="alert"
 								class="p-4 rounded-2xl bg-red-500/10 border border-red-500/25 text-red-400 text-xs font-semibold text-center"
 							>
 								{statusMessage}
@@ -278,12 +280,15 @@
 								type="text"
 								id="contact_name"
 								bind:value={name}
+								required
+								aria-invalid={errors.name ? 'true' : undefined}
+								aria-describedby={errors.name ? 'contact_name_error' : undefined}
 								autocomplete="name"
 								placeholder=" "
 								class="w-full rounded-2xl bg-white/[0.04] border border-white/10 px-5 py-4 text-base text-brandLight placeholder:text-brandMuted/40 outline-none focus:border-brandBlue focus:bg-white/[0.07] transition-all"
 							/>
 							{#if errors.name}
-								<p transition:slide class="text-xs text-red-400 mt-2 font-medium">{errors.name}</p>
+								<p id="contact_name_error" transition:slide class="text-xs text-red-400 mt-2 font-medium">{errors.name}</p>
 							{/if}
 						</div>
 
@@ -298,12 +303,15 @@
 								type="email"
 								id="contact_email"
 								bind:value={email}
+								required
+								aria-invalid={errors.email ? 'true' : undefined}
+								aria-describedby={errors.email ? 'contact_email_error' : undefined}
 								autocomplete="email"
 								placeholder=" "
 								class="w-full rounded-2xl bg-white/[0.04] border border-white/10 px-5 py-4 text-base text-brandLight placeholder:text-brandMuted/40 outline-none focus:border-brandBlue focus:bg-white/[0.07] transition-all"
 							/>
 							{#if errors.email}
-								<p transition:slide class="text-xs text-red-400 mt-2 font-medium">{errors.email}</p>
+								<p id="contact_email_error" transition:slide class="text-xs text-red-400 mt-2 font-medium">{errors.email}</p>
 							{/if}
 						</div>
 
@@ -318,11 +326,14 @@
 								id="contact_message"
 								rows="4"
 								bind:value={message}
+								required
+								aria-invalid={errors.message ? 'true' : undefined}
+								aria-describedby={errors.message ? 'contact_message_error' : undefined}
 								placeholder=" "
 								class="w-full rounded-2xl bg-white/[0.04] border border-white/10 px-5 py-4 text-base text-brandLight placeholder:text-brandMuted/40 outline-none focus:border-brandBlue focus:bg-white/[0.07] transition-all resize-y"
 							></textarea>
 							{#if errors.message}
-								<p transition:slide class="text-xs text-red-400 mt-2 font-medium">{errors.message}</p>
+								<p id="contact_message_error" transition:slide class="text-xs text-red-400 mt-2 font-medium">{errors.message}</p>
 							{/if}
 						</div>
 

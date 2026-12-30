@@ -158,7 +158,7 @@
     "close": "Zatvori pregled",
     "prev": "Prethodna slika",
     "next": "Sljedeća slika",
-    "photo_count": "{count} fotografija"
+    "photo_count": "{count, plural, one {# fotografija} few {# fotografije} other {# fotografija}}"
   },
   "login": {
     "page_title": "Prijava | Admin",

@@ -4,6 +4,7 @@
 	import type { Session } from '@supabase/supabase-js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { modal } from '$lib/actions/modal';
 	import { setAppLocale } from '$lib/i18n';
 	import { supabase } from '$lib/supabase';
 	import { locale, t } from 'svelte-i18n';
@@ -92,14 +93,19 @@
 	data-site-nav
 	class="fixed top-0 inset-x-0 z-50 px-4 sm:px-6 lg:px-10 pt-4 sm:pt-5 pointer-events-none"
 >
-	<div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+	<!-- Fades page content out before it reaches the menu -->
+	<div
+		class="absolute inset-x-0 top-0 h-24 sm:h-28 bg-gradient-to-b from-brandDark via-brandDark/70 to-transparent"
+		aria-hidden="true"
+	></div>
+	<div class="relative max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
 		<a
 			href="/"
-			class="pointer-events-auto surface-glass group inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full transition-all duration-300 ease-quint hover:border-brandBlue/40 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandAccent"
+			class="pointer-events-auto surface-glass group inline-flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-5 py-2.5 rounded-full transition-all duration-300 ease-quint hover:border-brandBlue/40 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandAccent"
 			aria-label="HorseMaster Početna"
 		>
 			<span class="w-2 h-2 rounded-full bg-brandBlue shadow-[0_0_12px_rgba(59,130,246,0.9)]"></span>
-			<span class="text-[11px] font-extrabold tracking-[0.26em] text-brandLight uppercase">
+			<span class="text-[11px] font-extrabold tracking-[0.14em] sm:tracking-[0.26em] text-brandLight uppercase">
 				HORSE<span class="text-brandAccent">MASTER</span>
 			</span>
 		</a>
@@ -111,7 +117,7 @@
 			{#each desktopNavItems as item (item.href)}
 				<a
 					href={item.href}
-					class="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] rounded-full transition-all duration-300 ease-quint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandAccent {isActive(
+					class="whitespace-nowrap px-2.5 xl:px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.1em] xl:tracking-[0.16em] rounded-full transition-all duration-300 ease-quint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandAccent {isActive(
 						item.href
 					)
 						? 'bg-brandBlue/15 text-brandLight border border-brandBlue/40 shadow-[0_0_24px_-6px_rgba(37,99,235,0.65)]'
@@ -122,7 +128,7 @@
 			{/each}
 		</nav>
 
-		<div class="pointer-events-auto flex items-center gap-2.5">
+		<div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2.5">
 			<!-- Segmented HR / EN Toggle -->
 			<div
 				class="surface-glass inline-flex items-center p-1 rounded-full"
@@ -132,7 +138,7 @@
 				<button
 					type="button"
 					onclick={() => setAppLocale('hr')}
-					class="px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all duration-300 {currentLocale ===
+					class="px-2.5 sm:px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all duration-300 {currentLocale ===
 					'hr'
 						? 'bg-brandBlue text-white shadow-[0_0_16px_rgba(37,99,235,0.45)]'
 						: 'text-brandMuted hover:text-brandLight'}"
@@ -143,7 +149,7 @@
 				<button
 					type="button"
 					onclick={() => setAppLocale('en')}
-					class="px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all duration-300 {currentLocale ===
+					class="px-2.5 sm:px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all duration-300 {currentLocale ===
 					'en'
 						? 'bg-brandBlue text-white shadow-[0_0_16px_rgba(37,99,235,0.45)]'
 						: 'text-brandMuted hover:text-brandLight'}"
@@ -230,6 +236,7 @@
 <!-- Mobile Slide-over Menu Sheet -->
 {#if mobileMenuOpen}
 	<div
+		use:modal
 		class="fixed inset-0 z-[60] lg:hidden flex justify-end bg-brandDark/75 backdrop-blur-md"
 		transition:fade={{ duration: 220 }}
 		role="dialog"
@@ -238,6 +245,7 @@
 	>
 		<button
 			type="button"
+			tabindex="-1"
 			class="flex-1 h-full bg-transparent border-none cursor-default"
 			onclick={() => (mobileMenuOpen = false)}
 			aria-label={$t('nav.close_menu')}
@@ -264,9 +272,13 @@
 					</button>
 				</div>
 
-				<nav class="mt-6 flex flex-col gap-2" aria-label={$t('footer.nav_title')}>
+				<nav
+					class="mt-6 flex flex-col gap-2"
+					aria-label={$t('footer.nav_title')}
+				>
 					<a
 						href="/"
+						onclick={() => (mobileMenuOpen = false)}
 						class="px-4 py-3.5 rounded-2xl text-sm font-semibold uppercase tracking-[0.14em] transition-colors {isActive(
 							'/'
 						)
@@ -278,6 +290,7 @@
 					{#each desktopNavItems as item (item.href)}
 						<a
 							href={item.href}
+							onclick={() => (mobileMenuOpen = false)}
 							class="px-4 py-3.5 rounded-2xl text-sm font-semibold uppercase tracking-[0.14em] transition-colors {isActive(
 								item.href
 							)
@@ -294,6 +307,7 @@
 				{#if session}
 					<a
 						href="/admin"
+						onclick={() => (mobileMenuOpen = false)}
 						class="block w-full text-center py-3.5 rounded-2xl bg-brandBlue/15 border border-brandBlue/30 text-brandLight text-xs font-bold uppercase tracking-widest"
 					>
 						Admin
@@ -309,6 +323,7 @@
 				{:else}
 					<a
 						href="/login"
+						onclick={() => (mobileMenuOpen = false)}
 						class="block w-full text-center py-3.5 rounded-2xl bg-white/[0.04] border border-white/10 text-brandMuted hover:text-brandLight text-xs font-bold uppercase tracking-widest"
 					>
 						{$t('footer.admin')}

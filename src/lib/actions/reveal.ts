@@ -1,41 +1,37 @@
-export type RevealOptions = number | { delay?: number; threshold?: number };
+export type RevealOptions = number | { delay?: number };
 
+/** Fades an element in when it scrolls into view. */
 export function reveal(node: HTMLElement, options: RevealOptions = 0) {
 	const delay = typeof options === 'number' ? options : (options.delay ?? 0);
-	const threshold = typeof options === 'number' ? 0.01 : (options.threshold ?? 0.01);
 
-	node.classList.add('reveal');
-
+	// Already on screen: the server rendered it visible, hiding it now would flicker.
 	if (
-		typeof window === 'undefined' ||
-		window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-		typeof IntersectionObserver === 'undefined'
+		node.getBoundingClientRect().top < window.innerHeight ||
+		window.matchMedia('(prefers-reduced-motion: reduce)').matches
 	) {
-		node.classList.add('is-visible');
 		return {};
 	}
 
+	node.classList.add('reveal');
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	const observer = new IntersectionObserver(
-		(entries) => {
-			for (const entry of entries) {
-				if (entry.isIntersecting) {
-					timer = setTimeout(() => {
-						node.classList.add('is-visible');
-					}, delay);
-					observer.unobserve(node);
-				}
-			}
+		([entry]) => {
+			if (!entry.isIntersecting) return;
+			observer.disconnect();
+			timer = setTimeout(() => {
+				node.classList.add('is-visible');
+				// Drop both classes once done, otherwise they override the element's own hover styles.
+				timer = setTimeout(() => node.classList.remove('reveal', 'is-visible'), 800);
+			}, delay);
 		},
-		{ threshold, rootMargin: '0px 0px 120px 0px' }
+		{ rootMargin: '0px 0px 120px 0px' }
 	);
-
 	observer.observe(node);
 
 	return {
 		destroy() {
-			if (timer !== undefined) clearTimeout(timer);
+			clearTimeout(timer);
 			observer.disconnect();
 		}
 	};
