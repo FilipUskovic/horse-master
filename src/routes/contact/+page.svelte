@@ -1,220 +1,344 @@
 <script lang="ts">
-    import { PUBLIC_WEB3FORMS_ACCESS_KEY } from '$env/static/public';
-    import { fade, slide, fly } from 'svelte/transition';
-    import { quintOut } from 'svelte/easing';
-    import { goto } from '$app/navigation';
-    import { t } from 'svelte-i18n';
+	import { fade, fly, slide } from 'svelte/transition';
+	import { quintOut } from 'svelte/easing';
+	import { PUBLIC_WEB3FORMS_ACCESS_KEY } from '$env/static/public';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import SEO from '$lib/components/SEO.svelte';
+	import { getServiceById } from '$lib/data/services';
+	import { toast } from '$lib/toast.svelte';
+	import { locale, t } from 'svelte-i18n';
 
-    // Svelte 5 Runes
-    let name = $state("");
-    let email = $state("");
-    let message = $state("");
-    let botcheck = $state(false); 
-    
-    let isSubmitting = $state(false);
-    let isSuccess = $state(false);
-    let submittedName = $state(""); 
-    let statusMessage = $state("");
-    let errors = $state({ name: "", email: "", message: "" });
+	let name = $state('');
+	let email = $state('');
+	let message = $state('');
+	let botcheck = $state(false);
+	let selectedServiceId = $state<string | null>(page.url.searchParams.get('service'));
 
-    async function handleSubmit(e: Event) {
-        e.preventDefault();
-        
-        if (botcheck) return;
+	let isSubmitting = $state(false);
+	let isSuccess = $state(false);
+	let submittedName = $state('');
+	let statusMessage = $state('');
+	let copiedEmail = $state(false);
+	let errors = $state({ name: '', email: '', message: '' });
 
-        isSubmitting = true;
-        statusMessage = "";
-        errors = { name: "", email: "", message: "" };
+	let selectedService = $derived(getServiceById(selectedServiceId));
+	let selectedServiceTitle = $derived(
+		selectedService
+			? $locale === 'en'
+				? selectedService.title_en
+				: selectedService.title
+			: ''
+	);
 
-        // validations
-        if (name.trim().length < 2) errors.name = $t('errors_form.name_short');
-        if (!email.includes('@') || !email.includes('.')) errors.email = $t('errors_form.email_invalid');
-        if (message.trim().length < 10) errors.message = $t('errors_form.msg_short');
+	// XSS-safe template splitting for contact.success_msg (avoids injecting raw user name into @html)
+	let successLines = $derived.by(() => {
+		const raw = $t('contact.success_msg', { values: { name: '%%NAME%%' } });
+		return raw.split(/<br\s*\/?>/i).map((line) => line.split('%%NAME%%'));
+	});
 
-        if (errors.name || errors.email || errors.message) {
-            isSubmitting = false;
-            statusMessage = $t('errors_form.form_invalid');
-            return;
-        }
+	const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-        try {
-            const response = await fetch("https://api.web3forms.com/submit", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Accept: "application/json" },
-                body: JSON.stringify({
-                    access_key: PUBLIC_WEB3FORMS_ACCESS_KEY,
-                    name,
-                    email,
-                    message,
-                    from_name: "Horse Master Prestige",
-                    subject: `Prestige Inquiry: ${name}`,
-                    botcheck: botcheck 
-                })
-            });
+	async function copyEmail() {
+		try {
+			await navigator.clipboard.writeText('info@horsemaster.hr');
+			copiedEmail = true;
+			toast.add('toast.email_copied', 'success');
+			setTimeout(() => (copiedEmail = false), 2500);
+		} catch {
+			// ignore clipboard error on restricted origins
+		}
+	}
 
-            const result = await response.json();
+	async function handleSubmit(e: Event) {
+		e.preventDefault();
+		if (botcheck) return;
 
-            if (result.success) {
-                submittedName = name; 
-                isSuccess = true;
-                name = ""; email = ""; message = ""; 
-            } else {
-                statusMessage = result.message || $t('errors_form.network_error');
-            }
-        } catch (err) {
-            statusMessage = $t('errors_form.network_error');
-        } finally {
-            isSubmitting = false;
-        }
-    }
+		isSubmitting = true;
+		statusMessage = '';
+		errors = { name: '', email: '', message: '' };
+
+		if (name.trim().length < 2) errors.name = $t('errors_form.name_short');
+		if (!emailRegex.test(email.trim())) errors.email = $t('errors_form.email_invalid');
+		if (message.trim().length < 10) errors.message = $t('errors_form.msg_short');
+
+		if (errors.name || errors.email || errors.message) {
+			isSubmitting = false;
+			statusMessage = $t('errors_form.form_invalid');
+			return;
+		}
+
+		try {
+			const subject = selectedServiceTitle
+				? `Prestige Inquiry (${selectedServiceTitle}): ${name.trim()}`
+				: `Prestige Inquiry: ${name.trim()}`;
+
+			const response = await fetch('https://api.web3forms.com/submit', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+				body: JSON.stringify({
+					access_key: PUBLIC_WEB3FORMS_ACCESS_KEY,
+					name: name.trim(),
+					email: email.trim(),
+					message: message.trim(),
+					service: selectedServiceTitle || undefined,
+					from_name: 'Horse Master Prestige',
+					subject,
+					botcheck
+				})
+			});
+
+			const result = await response.json();
+
+			if (result.success) {
+				submittedName = name.trim();
+				isSuccess = true;
+				name = '';
+				email = '';
+				message = '';
+			} else {
+				statusMessage = result.message || $t('errors_form.network_error');
+			}
+		} catch {
+			statusMessage = $t('errors_form.network_error');
+		} finally {
+			isSubmitting = false;
+		}
+	}
 </script>
 
-<svelte:head><title>{$t('contact.page_title')} | HorseMaster Prestige</title></svelte:head>
+<SEO title={$t('contact.page_title')} description={$t('footer.description')} />
 
-<div class="fixed inset-0 pointer-events-none z-0">
-    <div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-brandBlue/5 blur-[120px] rounded-full"></div>
-    <div class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-brandDeep/20 blur-[120px] rounded-full"></div>
-</div>
-<div class="fixed inset-0 pointer-events-none z-[900] opacity-[0.03] mix-blend-overlay bg-[url('https://grainy-gradients.vercel.app/noise.svg')]"></div>
+<section class="relative z-10 min-h-screen bg-brandDark pt-32 sm:pt-40 pb-24 px-6">
+	<div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+		<!-- Left Column: Editorial Heading + Direct Contact Info -->
+		<div class="lg:col-span-5 space-y-10">
+			<div>
+				<span class="text-brandAccent font-mono text-xs uppercase tracking-[0.35em] block mb-4">
+					{$t('contact.header_tag')}
+				</span>
+				<h1 class="font-display text-6xl sm:text-7xl font-semibold tracking-tight leading-[0.95] text-brandLight">
+					{$t('contact.header_title')}
+					<span class="block italic text-brandAccent blue-glow mt-1">
+						{$t('contact.header_highlight')}
+					</span>
+				</h1>
+			</div>
 
-<section class="min-h-screen bg-brandDark py-24 px-6 flex items-center justify-center relative z-10">
-    
-    <div class="max-w-xl w-full glass-card p-10 md:p-14 rounded-[3rem] relative overflow-hidden border border-white/5 shadow-2xl">
-        
-        <button 
-            onclick={() => goto('/')} 
-            class="absolute top-6 right-6 p-3 bg-white/5 hover:bg-white/10 rounded-full text-brandLight/50 hover:text-white transition-all z-50 focus:outline-none"
-            aria-label={$t('contact.aria_close')}
-        >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
+			<div class="surface-card rounded-[2rem] p-7 sm:p-8 space-y-6">
+				<span class="font-mono text-[11px] uppercase tracking-[0.25em] text-brandAccent block">
+					{$t('contact.direct_label')}
+				</span>
 
-        {#if isSuccess}
-            <div in:fly={{ y: 20, duration: 800, easing: quintOut }} class="text-center py-6 relative z-10 flex flex-col items-center">
-                <div class="flex items-center justify-center h-24 w-24 rounded-full bg-brandBlue/10 border border-brandBlue/20 mb-8">
-                    <svg class="h-12 w-12 text-brandBlue blue-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/></svg>
-                </div>
-                
-                <h2 class="text-4xl md:text-5xl font-black text-brandLight tracking-tighter uppercase italic mb-4">{$t('contact.success_title')}</h2>
-                
-                <p class="text-brandLight/60 text-lg font-light mb-10">
-                    {@html $t('contact.success_msg', { values: { name: submittedName } })}
-                </p>
-                
-                <button 
-                    onclick={() => goto('/')} 
-                    class="w-full bg-brandBlue text-white font-black py-5 rounded-2xl overflow-hidden transition-all active:scale-[0.98] shadow-[0_0_20px_rgba(37,99,235,0.3)] hover:bg-blue-500 uppercase tracking-[0.3em] text-[10px]"
-                >
-                    {$t('contact.btn_back')}
-                </button>
+				<div class="space-y-4 text-sm">
+					<div class="flex items-center gap-4">
+						<div class="w-10 h-10 rounded-xl bg-brandBlue/15 border border-brandBlue/25 flex items-center justify-center text-brandAccent shrink-0">
+							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.7" aria-hidden="true">
+								<rect width="20" height="14" x="2" y="7" rx="2" ry="2" />
+								<path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+							</svg>
+						</div>
+						<div>
+							<p class="font-semibold text-brandLight tracking-wide">A&amp;P CONSULTING</p>
+							<p class="text-brandMuted text-xs">{$t('footer.location')}</p>
+						</div>
+					</div>
 
-                <button 
-                    onclick={() => isSuccess = false} 
-                    class="mt-8 text-[9px] font-black uppercase tracking-[0.4em] text-brandLight/40 hover:text-brandBlue transition-colors cursor-pointer"
-                >
-                    {$t('contact.btn_new')}
-                </button>
-            </div>
+					<a
+						href="tel:+385911355169"
+						class="flex items-center gap-4 text-brandMuted hover:text-brandLight transition-colors group"
+					>
+						<div class="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.08] group-hover:border-brandBlue/40 flex items-center justify-center text-brandAccent shrink-0 transition-colors">
+							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.7" aria-hidden="true">
+								<path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+							</svg>
+						</div>
+						<span class="font-medium">+385 91 135 5169</span>
+					</a>
 
-        {:else}
-            <div class="relative z-10" in:fade>
-                <div class="mb-14">
-                    <span class="text-brandBlue font-mono text-[10px] uppercase tracking-[0.5em] block mb-4">{$t('contact.header_tag')}</span>
-                    <h2 class="text-5xl font-black text-brandLight tracking-tighter uppercase italic leading-none">
-                        {$t('contact.header_title')} <br> <span class="text-transparent text-stroke-white blue-glow">{$t('contact.header_highlight')}</span>
-                    </h2>
-                </div>
+					<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+						<a
+							href="mailto:info@horsemaster.hr"
+							class="flex items-center gap-4 text-brandMuted hover:text-brandLight transition-colors group min-w-0"
+						>
+							<div class="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.08] group-hover:border-brandBlue/40 flex items-center justify-center text-brandAccent shrink-0 transition-colors">
+								<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.7" aria-hidden="true">
+									<path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+								</svg>
+							</div>
+							<span class="font-medium break-all sm:break-normal">info@horsemaster.hr</span>
+						</a>
 
-                <form onsubmit={handleSubmit} class="space-y-12">
-                    {#if statusMessage}
-                        <div transition:slide class="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-500 text-[10px] font-black uppercase tracking-widest text-center italic">
-                            ⚠️ {statusMessage}
-                        </div>
-                    {/if}
-                    
-                    <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" bind:checked={botcheck}>
+						<button
+							type="button"
+							onclick={copyEmail}
+							class="self-start sm:self-auto shrink-0 px-3.5 py-1.5 rounded-full border border-white/10 bg-white/[0.04] hover:border-brandBlue/50 hover:bg-brandBlue/15 text-[11px] font-semibold text-brandMuted hover:text-brandLight transition-colors"
+						>
+							{copiedEmail ? $t('contact.email_copied') : $t('contact.copy_email')}
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
 
-                    <div class="relative group">
-                        <input 
-                            type="text" 
-                            id="contact_name" 
-                            bind:value={name} 
-                            required
-                            class="peer block py-4 px-0 w-full text-brandLight bg-transparent border-0 border-b border-white/10 focus:outline-none focus:border-brandBlue transition-all placeholder-transparent text-xl md:text-2xl" 
-                            placeholder="" 
-                        />
-                        <label for="contact_name" class="absolute text-brandLight/20 duration-300 transform -translate-y-8 scale-75 top-4 -z-10 origin-[0] peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-8 uppercase tracking-[0.3em] text-[10px] font-black peer-focus:text-brandBlue transition-all">
-                            {$t('contact.label_name')}
-                        </label>
-                        {#if errors.name} 
-                            <p transition:slide class="text-[9px] text-red-500 mt-2 font-bold uppercase tracking-wider">{errors.name}</p> 
-                        {/if}
-                    </div>
+		<!-- Right Column: Obsidian Glass Inquiry Form -->
+		<div class="lg:col-span-7">
+			<div class="surface-glass p-7 sm:p-10 md:p-12 rounded-[2.5rem] relative overflow-hidden">
+				<button
+					type="button"
+					onclick={() => goto('/')}
+					class="absolute top-6 right-6 p-2.5 bg-white/[0.05] hover:bg-white/[0.12] rounded-full text-brandMuted hover:text-brandLight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandAccent"
+					aria-label={$t('contact.aria_close')}
+				>
+					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+					</svg>
+				</button>
 
-                    <div class="relative group">
-                        <input 
-                            type="email" 
-                            id="contact_email" 
-                            bind:value={email} 
-                            required
-                            class="peer block py-4 px-0 w-full text-brandLight bg-transparent border-0 border-b border-white/10 focus:outline-none focus:border-brandBlue transition-all placeholder-transparent text-xl md:text-2xl" 
-                            placeholder=" " 
-                        />
-                        <label for="contact_email" class="absolute text-brandLight/20 duration-300 transform -translate-y-8 scale-75 top-4 -z-10 origin-[0] peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-8 uppercase tracking-[0.3em] text-[10px] font-black peer-focus:text-brandBlue transition-all">
-                            {$t('contact.label_email')}
-                        </label>
-                        {#if errors.email} 
-                            <p transition:slide class="text-[9px] text-red-500 mt-2 font-bold uppercase tracking-wider">{errors.email}</p> 
-                        {/if}
-                    </div>
+				{#if isSuccess}
+					<div
+						in:fly={{ y: 20, duration: 500, easing: quintOut }}
+						class="text-center py-8 flex flex-col items-center"
+					>
+						<div class="flex items-center justify-center h-20 w-20 rounded-full bg-brandBlue/15 border border-brandBlue/30 mb-6">
+							<svg class="h-10 w-10 text-brandAccent" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 13l4 4L19 7" />
+							</svg>
+						</div>
 
-                    <div class="relative group">
-                        <textarea 
-                            id="contact_message" 
-                            rows="3" 
-                            bind:value={message} 
-                            required
-                            class="peer block py-4 px-0 w-full text-brandLight bg-transparent border-0 border-b border-white/10 focus:outline-none focus:border-brandBlue transition-all placeholder-transparent text-xl md:text-2xl resize-none" 
-                            placeholder=" "
-                        ></textarea>
-                        <label for="contact_message" class="absolute text-brandLight/20 duration-300 transform -translate-y-8 scale-75 top-4 -z-10 origin-[0] peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-8 uppercase tracking-[0.3em] text-[10px] font-black peer-focus:text-brandBlue transition-all">
-                           {$t('contact.label_message')}
-                        </label>
-                        {#if errors.message} 
-                            <p transition:slide class="text-[9px] text-red-500 mt-2 font-bold uppercase tracking-wider">{errors.message}</p> 
-                        {/if}
-                    </div>
+						<h2 class="font-display text-4xl sm:text-5xl font-semibold italic text-brandLight mb-4">
+							{$t('contact.success_title')}
+						</h2>
 
-                    <button 
-                        type="submit" 
-                        disabled={isSubmitting} 
-                        class="group relative w-full bg-brandLight text-brandDark font-black py-6 rounded-2xl overflow-hidden transition-all active:scale-[0.98] disabled:opacity-50"
-                    >
-                        <span class="relative z-10 uppercase tracking-[0.4em] text-[10px] group-hover:text-white transition-colors duration-500">
-                            {isSubmitting ? $t('contact.btn_sending') : $t('contact.btn_send')}
-                        </span>
-                        <div class="absolute inset-0 bg-brandBlue translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-[quintOut]"></div>
-                    </button>
-                </form>
-            </div>
-        {/if}
-    </div>
+						<p class="text-brandMuted text-base sm:text-lg leading-relaxed mb-8">
+							{#each successLines as segments, lineIdx (lineIdx)}
+								{#if lineIdx > 0}<br />{/if}
+								{#each segments as seg, segIdx (segIdx)}
+									{#if segIdx > 0}<strong class="text-brandLight font-semibold">{submittedName}</strong>{/if}{seg}
+								{/each}
+							{/each}
+						</p>
+
+						<button type="button" onclick={() => goto('/')} class="btn-primary w-full">
+							{$t('contact.btn_back')}
+						</button>
+
+						<button
+							type="button"
+							onclick={() => (isSuccess = false)}
+							class="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-brandMuted hover:text-brandAccent transition-colors"
+						>
+							{$t('contact.btn_new')}
+						</button>
+					</div>
+				{:else}
+					<form onsubmit={handleSubmit} novalidate class="space-y-6 pt-2" in:fade={{ duration: 200 }}>
+						{#if selectedService}
+							<div
+								transition:slide
+								class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-brandBlue/10 border border-brandBlue/30"
+							>
+								<div class="min-w-0">
+									<span class="block font-mono text-[10px] uppercase tracking-[0.2em] text-brandAccent">
+										{$t('contact.selected_service')}
+									</span>
+									<span class="block text-sm font-semibold text-brandLight truncate">
+										{selectedServiceTitle}
+									</span>
+								</div>
+								<button
+									type="button"
+									onclick={() => (selectedServiceId = null)}
+									class="shrink-0 text-xs font-semibold text-brandMuted hover:text-brandLight px-2.5 py-1 rounded-lg hover:bg-white/10 transition-colors"
+								>
+									{$t('contact.clear_service')}
+								</button>
+							</div>
+						{/if}
+
+						{#if statusMessage}
+							<div
+								transition:slide
+								class="p-4 rounded-2xl bg-red-500/10 border border-red-500/25 text-red-400 text-xs font-semibold text-center"
+							>
+								{statusMessage}
+							</div>
+						{/if}
+
+						<input type="checkbox" name="botcheck" class="hidden" tabindex="-1" bind:checked={botcheck} />
+
+						<div>
+							<label
+								for="contact_name"
+								class="block font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-brandMuted mb-2.5"
+							>
+								{$t('contact.label_name')}
+							</label>
+							<input
+								type="text"
+								id="contact_name"
+								bind:value={name}
+								autocomplete="name"
+								placeholder=" "
+								class="w-full rounded-2xl bg-white/[0.04] border border-white/10 px-5 py-4 text-base text-brandLight placeholder:text-brandMuted/40 outline-none focus:border-brandBlue focus:bg-white/[0.07] transition-all"
+							/>
+							{#if errors.name}
+								<p transition:slide class="text-xs text-red-400 mt-2 font-medium">{errors.name}</p>
+							{/if}
+						</div>
+
+						<div>
+							<label
+								for="contact_email"
+								class="block font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-brandMuted mb-2.5"
+							>
+								{$t('contact.label_email')}
+							</label>
+							<input
+								type="email"
+								id="contact_email"
+								bind:value={email}
+								autocomplete="email"
+								placeholder=" "
+								class="w-full rounded-2xl bg-white/[0.04] border border-white/10 px-5 py-4 text-base text-brandLight placeholder:text-brandMuted/40 outline-none focus:border-brandBlue focus:bg-white/[0.07] transition-all"
+							/>
+							{#if errors.email}
+								<p transition:slide class="text-xs text-red-400 mt-2 font-medium">{errors.email}</p>
+							{/if}
+						</div>
+
+						<div>
+							<label
+								for="contact_message"
+								class="block font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-brandMuted mb-2.5"
+							>
+								{$t('contact.label_message')}
+							</label>
+							<textarea
+								id="contact_message"
+								rows="4"
+								bind:value={message}
+								placeholder=" "
+								class="w-full rounded-2xl bg-white/[0.04] border border-white/10 px-5 py-4 text-base text-brandLight placeholder:text-brandMuted/40 outline-none focus:border-brandBlue focus:bg-white/[0.07] transition-all resize-y"
+							></textarea>
+							{#if errors.message}
+								<p transition:slide class="text-xs text-red-400 mt-2 font-medium">{errors.message}</p>
+							{/if}
+						</div>
+
+						<button
+							type="submit"
+							disabled={isSubmitting}
+							class="btn-primary w-full py-5 disabled:opacity-50"
+						>
+							<span>{isSubmitting ? $t('contact.btn_sending') : $t('contact.btn_send')}</span>
+							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6 6 6-6 6" />
+							</svg>
+						</button>
+					</form>
+				{/if}
+			</div>
+		</div>
+	</div>
 </section>
-
-<style>
-    .text-stroke-white {
-        -webkit-text-stroke: 1px rgba(240, 242, 245, 0.2);
-        color: transparent;
-    }
-    .blue-glow {
-        text-shadow: 0 0 20px rgba(37, 99, 235, 0.4);
-    }
-    .glass-card {
-        @apply bg-brandDeep/20 backdrop-blur-xl border border-white/5 shadow-2xl;
-    }
-    
-    /* Uklanja defaultnu plavu crtu na mobitelima pri kliku */
-    button {
-        -webkit-tap-highlight-color: transparent;
-    }
-</style>

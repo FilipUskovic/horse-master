@@ -7,9 +7,14 @@
   "nav": {
     "start": "Početna",
     "about": "O nama",
+    "services": "Usluge",
     "portfolio": "Portfolio",
     "gallery": "Galerija",
-    "contact": "Kontakt"
+    "news": "Novosti",
+    "contact": "Kontakt",
+    "menu": "Izbornik",
+    "close_menu": "Zatvori izbornik",
+    "switch_lang": "Promijeni jezik"
   },
   "modal": {
     "title": "Jeste li sigurni?",
@@ -33,7 +38,6 @@
     "admin": "Admin Pristup",
     "scroll_top": "Povratak na vrh"
   },
-
   "editor": {
     "bold": "Podebljano",
     "italic": "Kurziv",
@@ -60,8 +64,8 @@
     "news_updated": "Promjene na obavijesti su spremljene!",
     "news_deleted": "Obavijest je uspješno obrisana iz arhive.",
     "required": "Molimo popunite sva obavezna polja!",
-    "error_baza": "Došlo je do pogreške u komunikaciji s bazom."
-   
+    "error_baza": "Došlo je do pogreške u komunikaciji s bazom.",
+    "email_copied": "Email adresa kopirana u međuspremnik."
   },
   "errors": {
     "compression_failed": "Kompresija slike nije uspjela.",
@@ -110,7 +114,12 @@
     "label_photo_req": "Fotografija (Obavezno)",
     "label_photo_opt": "Fotografija (Opcionalno)",
     "btn_edit": "Uredi",
-    "btn_delete": "Obriši"
+    "btn_delete": "Obriši",
+    "drag_hint": "Povucite kartice za promjenu redoslijeda",
+    "cancel_edit": "Odustani od uređivanja",
+    "save_order_error": "Greška pri spremanju redoslijeda.",
+    "tab_gallery": "Galerija",
+    "tab_news": "Novosti"
   },
   "contact": {
     "page_title": "Kontakt",
@@ -126,7 +135,12 @@
     "success_msg": "Hvala vam, {name}. <br> Javit ćemo se u najkraćem roku.",
     "btn_back": "Povratak na početnu",
     "btn_new": "Pošalji novi upit umjesto toga",
-    "aria_close": "Odustani i vrati se na početnu"
+    "aria_close": "Odustani i vrati se na početnu",
+    "selected_service": "Odabrana usluga",
+    "clear_service": "Ukloni",
+    "copy_email": "Kopiraj email",
+    "email_copied": "Email kopiran",
+    "direct_label": "Direktni kontakt"
   },
   "errors_form": {
     "name_short": "Ime mora imati barem 2 slova.",
@@ -140,7 +154,11 @@
     "title_2": "Reportaža",
     "subtitle": "Arhiva radova i trenutaka",
     "quote": "\"Bilježimo snagu, eleganciju i neizbrisive uspomene kroz objektiv naših suradnika.\"",
-    "empty": "Arhiva je trenutno prazna"
+    "empty": "Arhiva je trenutno prazna",
+    "close": "Zatvori pregled",
+    "prev": "Prethodna slika",
+    "next": "Sljedeća slika",
+    "photo_count": "{count} fotografija"
   },
   "login": {
     "page_title": "Prijava | Admin",
@@ -160,12 +178,15 @@
     "err_system": "Neočekivana greška sustava."
   },
   "news_page": {
+    "seo_title": "Novosti",
+    "seo_desc": "Naše najnovije vijesti i objave.",
     "tag": "Arhiva",
     "title_1": "Sve",
     "title_2": "Novosti",
     "read_more": "Pročitaj sve",
     "empty": "Arhiva je trenutno prazna",
-    "modal_tag": "Novosti"
+    "modal_tag": "Novosti",
+    "close": "Zatvori članak"
   },
   "portfolio": {
     "seo_title": "Portfolio",
@@ -177,7 +198,7 @@
     "cta_title": "Postanite dio",
     "cta_highlight": "Prestiža.",
     "cta_btn": "Zatražite Suradnju"
-},
+  },
   "services_page": {
     "seo_title": "Naše Usluge",
     "seo_desc": "Detaljan pregled naših usluga s konjima. Konji za film, spotove, vjenčanja i prijevoz.",

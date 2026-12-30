@@ -1,202 +1,198 @@
 <script lang="ts">
-    import { fly } from 'svelte/transition';
-    import { onMount } from 'svelte';
-    import { quintOut } from 'svelte/easing';
-    import SEO from '$lib/components/SEO.svelte';
-    import { t, locale } from 'svelte-i18n';
+	import { onMount } from 'svelte';
+	import { reveal } from '$lib/actions/reveal';
+	import SEO from '$lib/components/SEO.svelte';
+	import { SERVICES } from '$lib/data/services';
+	import type { ServiceItem } from '$lib/types';
+	import { locale, t } from 'svelte-i18n';
 
-    let loaded = $state(false);
+	let activeServiceId = $state<string>(SERVICES[0].id);
 
-    onMount(() => {
-        setTimeout(() => loaded = true, 100);
-        
-        const hash = window.location.hash;
-        if (hash) {
-            const el = document.querySelector(hash);
-            if (el) {
-                setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 500);
-            }
-        }
-    });
+	onMount(() => {
+		const hash = window.location.hash;
+		if (hash) {
+			const target = document.querySelector(hash);
+			if (target) {
+				setTimeout(() => target.scrollIntoView({ behavior: 'smooth' }), 250);
+			}
+		}
 
-    interface Usluga {
-        id: string;
-        title: string;
-        title_en: string;
-        text: string;
-        text_en: string;
-        img: string;
-    }
+		const sections = SERVICES.map((s) => document.getElementById(s.id)).filter(
+			(el): el is HTMLElement => Boolean(el)
+		);
 
-    const uslugeData: Usluga[] = [
-        {
-            id: "film",
-            title: "Konji u Filmu",
-            title_en: "Horses in Film",
-            text: "Brojni filmski klasici prepoznatljivi su upravo po gracioznosti konja u pojedinim scenama. Konji i njihova pojava daju svakom filmskom projektu posebnu ljepotu i ozbiljnost ali ujedno predstavlja i izazov uvježbavanja i pripreme konja za zahtjevne scene. Naše iskustvo na filmskim setovima daje nam mogućnost prilagodbe vašim potrebama i pripremu konja za najizazovnije scene.",
-            text_en: "Many film classics are recognizable by the grace of horses in specific scenes. Horses give every film project special beauty and seriousness, but also represent a challenge in training and preparation. Our experience on film sets allows us to adapt to your needs and prepare horses for the most demanding scenes.",
-            img: "/images/konjfilm.jpg" 
-        },
-        {
-            id: "spotovi",
-            title: "Konji za Spotove i Reklame",
-            title_en: "Horses for Music Videos & Ads",
-            text: "Pojava i gracioznost konja uklopit će se u svaki spot ili reklamu, ovisno o vašim željama. Ostvarite svoj sljedeći projekt ili ideju zajedno s nama na leđima konja i sve ostavite bez daha. U potpunosti se prilagođavamo vašim potrebama kako bi finalni proizvod izgledao savršeno.",
-            text_en: "The presence and grace of horses fit into any music video or commercial. Realize your next project with us on horseback and leave everyone breathless. We fully adapt to your needs so the final product looks perfect.",
-            img: "/images/odlspace.webp" 
-        },
-        {
-            id: "fotografiranje",
-            title: "Konji za Fotografiranje",
-            title_en: "Horses for Photoshoots",
-            text: "Stvorite neizbrisive uspomene s konjima. Bilo da se radi o rođendanu, važnoj obljetnici ili vašem vjenčanju - izabrat ćemo prekrasan ambijent za fotosession i imat ćete uspomene koje ostaju za cijeli život.",
-            text_en: "Create indelible memories with horses. Whether it's a birthday, important anniversary, or your wedding - we will choose a beautiful setting for the photoshoot and you'll have memories that last a lifetime.",
-            img: "/images/wedding.jpg"
-        },
-        {
-            id: "setnje",
-            title: "Šetnje Konja",
-            title_en: "Horseback Rides",
-            text: "U sklopu vašega važnoga događaja možemo na vašoj lokaciji ponuditi šetnje na konjima za najmlađe, ali i one starije. Upotpunite svoj rođendan ili team-building na otvorenom šetnjom na konjima i budite jedinstveni.",
-            text_en: "As part of your important event, we can offer horseback rides at your location for the youngest and the oldest. Complete your birthday or team-building with an outdoor horse ride and be unique.",
-            img: "/images/djeca.jpg" 
-        },
-        {
-            id: "prijevoz",
-            title: "Prijevoz Konja",
-            title_en: "Horse Transport",
-            text: "Vršimo uslugu prijevoza konja na svim destinacijama. Obratite nam se s povjerenjem.",
-            text_en: "We provide horse transport services to all destinations. Contact us with confidence.",
-            img: "/images/prijevoz.jpg" 
-        },
-        {
-            id: "kaskaderi",
-            title: "Kaskaderske Usluge",
-            title_en: "Stunt Services",
-            text: "Ponekad je za savršen rezultat potreban angažman profesionalaca - kaskadera - za najzahtjevnije zadaće s konjima. Obratite nam se s povjerenjem i svoje ideje pretvorite u stvarnost.",
-            text_en: "Sometimes a perfect result requires professional stunt performers for the most demanding tasks with horses. Turn your ideas into reality with our professional team.",
-            img: "/images/foto.jpg"
-        }
-    ];
+		if (sections.length === 0 || typeof IntersectionObserver === 'undefined') return;
 
-    function getTitle(u: Usluga) {
-        return $locale === 'en' ? u.title_en : u.title;
-    }
-    
-    function getText(u: Usluga) {
-        return $locale === 'en' ? u.text_en : u.text;
-    }
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (entry.isIntersecting) {
+						activeServiceId = entry.target.id;
+					}
+				}
+			},
+			{ rootMargin: '-35% 0px -45% 0px', threshold: 0.05 }
+		);
 
-    // Specijalna logika za bojanje riječi "Konji" ili "Horses"
-    function formatTitle(u: Usluga) {
-        const title = getTitle(u);
-        const keyword = $locale === 'en' ? 'Horses' : 'Konji';
-        if (title.includes(keyword)) {
-            return title.replace(keyword, `<span class="text-transparent text-stroke-white">${keyword}</span>`);
-        }
-        return title;
-    }
+		sections.forEach((sec) => observer.observe(sec));
+		return () => observer.disconnect();
+	});
 
-    function reveal(node: HTMLElement) {
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    node.classList.add('is-visible');
-                    observer.unobserve(node); 
-                }
-            });
-        }, { threshold: 0.15 }); 
-        observer.observe(node);
-        return { destroy: () => observer.disconnect() };
-    }
+	function getTitle(u: ServiceItem) {
+		return $locale === 'en' ? u.title_en : u.title;
+	}
+
+	function getText(u: ServiceItem) {
+		return $locale === 'en' ? u.fullText_en : u.fullText;
+	}
+
+	function splitTitleParts(u: ServiceItem): { before: string; highlight: string; after: string } {
+		const title = getTitle(u);
+		const keyword = $locale === 'en' ? 'Horses' : 'Konji';
+		const idx = title.indexOf(keyword);
+		if (idx === -1) {
+			return { before: title, highlight: '', after: '' };
+		}
+		return {
+			before: title.slice(0, idx),
+			highlight: keyword,
+			after: title.slice(idx + keyword.length)
+		};
+	}
 </script>
 
-<SEO title="{$t('services_page.seo_title')} | HorseMaster Prestige" description={$t('services_page.seo_desc')} />
+<SEO
+	title="{$t('services_page.seo_title')} | HorseMaster Prestige"
+	description={$t('services_page.seo_desc')}
+/>
 
-<main class="bg-[#020202] text-white selection:bg-blue-600 w-full relative">
+<div class="relative z-10 bg-brandDark text-brandLight">
+	<!-- Editorial Page Header -->
+	<section class="pt-32 sm:pt-40 pb-10 sm:pb-14 px-6 max-w-7xl mx-auto">
+		<span class="font-mono text-xs uppercase tracking-[0.35em] text-brandAccent block mb-4">
+			{$t('services_page.expertise_tag')}
+		</span>
+		<h1 class="font-display text-5xl sm:text-7xl lg:text-8xl font-semibold tracking-tight leading-[0.95] text-brandLight mb-5">
+			{$t('services_page.seo_title')}
+		</h1>
+		<p class="text-brandMuted text-base sm:text-lg max-w-2xl leading-relaxed">
+			{$t('services_page.seo_desc')}
+		</p>
+	</section>
 
-    {#if loaded}
-        <a 
-            in:fly={{ x: -30, duration: 800, easing: quintOut }}
-            href="/" 
-            class="fixed top-6 left-6 md:top-10 md:left-10 z-[100] w-12 h-12 md:w-16 md:h-16 bg-black/40 backdrop-blur-xl border border-white/10 rounded-full flex items-center justify-center hover:bg-white hover:text-black transition-all duration-300 shadow-[0_0_30px_rgba(0,0,0,0.5)] group"
-            aria-label={$t('services_page.aria_back')}
-        >
-            <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-        </a>
-    {/if}
+	<!-- Sticky Quick-Nav Bar -->
+	<div class="sticky top-[4.5rem] sm:top-[5.25rem] z-30 border-y border-white/[0.08] bg-brandDark/85 backdrop-blur-xl">
+		<div class="max-w-7xl mx-auto px-6 py-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
+			{#each SERVICES as service, i (service.id)}
+				<a
+					href="#{service.id}"
+					class="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all duration-300 {activeServiceId ===
+					service.id
+						? 'bg-brandBlue text-white shadow-[0_4px_16px_rgba(37,99,235,0.4)]'
+						: 'bg-white/[0.04] text-brandMuted hover:text-brandLight hover:bg-white/[0.08] border border-white/[0.06]'}"
+				>
+					<span class="font-mono text-[10px] opacity-75">0{i + 1}</span>
+					<span>{$locale === 'en' ? service.homeTitle_en : service.homeTitle}</span>
+				</a>
+			{/each}
+		</div>
+	</div>
 
-    <div class="fixed inset-0 pointer-events-none z-[50] opacity-[0.02] mix-blend-overlay bg-[url('https://grainy-gradients.vercel.app/noise.svg')]"></div>
+	<!-- Alternating Service Showcase Sections -->
+	<div class="max-w-7xl mx-auto px-6 divide-y divide-white/[0.07]">
+		{#each SERVICES as usluga, i (usluga.id)}
+			{@const titleParts = splitTitleParts(usluga)}
+			<section id={usluga.id} class="py-16 sm:py-24 scroll-mt-36">
+				<div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+					<!-- Photo frame -->
+					<div
+						use:reveal
+						class="lg:col-span-6 {i % 2 === 1 ? 'lg:order-2' : ''}"
+					>
+						<div class="group relative aspect-[4/3] sm:aspect-[16/11] rounded-[2rem] overflow-hidden surface-card">
+							<img
+								src={usluga.img}
+								alt={getTitle(usluga)}
+								loading={i === 0 ? 'eager' : 'lazy'}
+								decoding="async"
+								class="w-full h-full object-cover object-center transition-transform duration-700 ease-quint group-hover:scale-105"
+							/>
+							<div class="absolute inset-0 bg-gradient-to-t from-brandDark/70 via-transparent to-transparent"></div>
+							<div class="absolute bottom-5 left-5 inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full surface-glass">
+								<span class="font-mono text-[10px] text-brandAccent font-semibold">0{i + 1}</span>
+								<span class="text-[11px] font-medium text-brandLight/90">
+									{$t('services_page.expertise_tag')}
+								</span>
+							</div>
+						</div>
+					</div>
 
-    {#each uslugeData as usluga, i}
-        <section id={usluga.id} class="relative w-full min-h-[100svh] flex items-center py-24 border-b border-white/5 overflow-hidden">
-            
-            <div class="absolute inset-0 w-full h-full z-0 pointer-events-none">
-                <img 
-                    src={usluga.img} 
-                    alt={getTitle(usluga)} 
-                    loading={i === 0 ? "eager" : "lazy"} 
-                    decoding="async"
-                    class="w-full h-full object-cover object-center opacity-60 md:opacity-75 grayscale-[50%] transition-[filter,transform,opacity] duration-[1.5s] ease-out lg:hover:grayscale-0 lg:hover:scale-105 lg:hover:opacity-100 will-change-transform" 
-                />
-                <div class="absolute inset-0 bg-gradient-to-r from-[#020202] via-[#020202]/60 to-transparent w-[100%] md:w-[70%] pointer-events-none"></div>
-                <div class="absolute inset-0 bg-gradient-to-t from-[#020202] via-transparent to-transparent md:hidden pointer-events-none"></div>
-            </div>
+					<!-- Content block -->
+					<div
+						use:reveal={100}
+						class="lg:col-span-6 {i % 2 === 1 ? 'lg:order-1' : ''}"
+					>
+						<div class="flex items-center gap-3 mb-5">
+							<div class="w-10 h-10 rounded-xl bg-brandBlue/15 border border-brandBlue/30 text-brandAccent flex items-center justify-center">
+								<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.7" aria-hidden="true">
+									<path stroke-linecap="round" stroke-linejoin="round" d={usluga.iconPath} />
+								</svg>
+							</div>
+							<span class="font-mono text-xs uppercase tracking-[0.28em] text-brandAccent">
+								0{i + 1} // {$t('services_page.expertise_tag')}
+							</span>
+						</div>
 
-            <div class="relative z-10 container mx-auto px-6 md:px-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pointer-events-none">
-                
-                <div class="lg:col-span-8 flex flex-col justify-center reveal-block" use:reveal>
-                    <span class="text-blue-500 font-mono text-[10px] md:text-xs uppercase tracking-[0.4em] mb-4 md:mb-6 block drop-shadow-md">
-                        0{i+1} // {$t('services_page.expertise_tag')}
-                    </span>
-                    
-                    <h2 class="text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-tighter leading-[0.85] mb-8 italic drop-shadow-2xl">
-                        {@html formatTitle(usluga)}
-                    </h2>
+						<h2 class="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.02] text-brandLight mb-6">
+							{titleParts.before}{#if titleParts.highlight}<span class="italic text-brandAccent">{titleParts.highlight}</span>{/if}{titleParts.after}
+						</h2>
 
-                    <div class="h-[3px] w-24 bg-blue-600 mb-8 md:mb-10 shadow-[0_0_15px_rgba(37,99,235,0.6)]"></div>
+						<div class="h-0.5 w-16 bg-brandBlue mb-6"></div>
 
-                    <p class="text-gray-200 text-lg md:text-2xl font-light leading-relaxed max-w-3xl drop-shadow-xl bg-black/20 p-4 rounded-xl backdrop-blur-[2px] md:bg-transparent md:p-0 md:backdrop-blur-none border border-white/5 md:border-none pointer-events-auto">
-                        {getText(usluga)}
-                    </p>
+						<p class="text-brandMuted text-base sm:text-lg leading-relaxed mb-8">
+							{getText(usluga)}
+						</p>
 
-                    <div class="mt-12 md:mt-16 pointer-events-auto">
-                        <a href="/contact" class="inline-flex items-center gap-4 text-[10px] md:text-xs font-black uppercase tracking-[0.3em] text-white hover:text-blue-500 transition-colors duration-300 group bg-black/40 md:bg-transparent p-2 md:p-0 pr-6 md:pr-0 rounded-full md:rounded-none backdrop-blur-md md:backdrop-blur-none border border-white/10 md:border-none">
-                            <span class="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center group-hover:border-blue-500 group-hover:bg-blue-600/20 transition-all duration-300 bg-black/50 md:bg-transparent">
-                                <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7-7m7-7H3"/></svg>
-                            </span>
-                            {$t('services_page.btn_request')}
-                        </a>
-                    </div>
-                </div>
+						<a
+							href="/contact?service={usluga.id}"
+							class="btn-secondary group"
+						>
+							<span>{$t('services_page.btn_request')}</span>
+							<svg
+								class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1"
+								fill="none"
+								stroke="currentColor"
+								viewBox="0 0 24 24"
+								aria-hidden="true"
+							>
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6 6 6-6 6" />
+							</svg>
+						</a>
+					</div>
+				</div>
+			</section>
+		{/each}
+	</div>
 
-            </div>
-
-            <div class="absolute right-10 top-1/2 -translate-y-1/2 rotate-90 origin-right hidden xl:block opacity-[0.06] pointer-events-none select-none mix-blend-overlay">
-                <span class="text-[12vw] font-black uppercase tracking-tighter leading-none whitespace-nowrap">
-                    {getTitle(usluga)}
-                </span>
-            </div>
-        </section>
-    {/each}
-
-    <section class="py-40 px-6 text-center bg-blue-600 text-white relative z-20 overflow-hidden">
-        <div class="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 mix-blend-overlay pointer-events-none"></div>
-        <div class="relative z-10 reveal-block" use:reveal>
-            <h3 class="text-5xl md:text-8xl font-black uppercase tracking-tighter italic mb-12 drop-shadow-xl">
-                {$t('services_page.cta_title')} <br> <span class="text-black">{$t('services_page.cta_highlight')}</span>
-            </h3>
-            <a href="/contact" class="inline-block px-14 py-6 bg-black text-white rounded-full font-black uppercase tracking-widest text-[10px] md:text-xs hover:scale-105 hover:shadow-[0_20px_40px_rgba(0,0,0,0.4)] transition-all duration-300 active:scale-95">
-                {$t('services_page.cta_btn')}
-            </a>
-        </div>
-    </section>
-
-</main>
-
-<style>
-    :global(.reveal-block) { opacity: 0; transform: translateY(30px); transition: opacity 1s cubic-bezier(0.2, 1, 0.3, 1), transform 1s cubic-bezier(0.2, 1, 0.3, 1); will-change: opacity, transform; }
-    :global(.reveal-block.is-visible) { opacity: 1; transform: translateY(0); }
-    :global(html) { scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: #2563eb #020202; }
-    a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-</style>
+	<!-- Refined Obsidian-Sapphire CTA Band -->
+	<section class="relative overflow-hidden border-t border-white/[0.08] py-24 sm:py-32 px-6">
+		<div
+			class="absolute inset-0 bg-gradient-to-br from-brandDeep/70 via-brandDark to-brandBlue/20 pointer-events-none"
+			aria-hidden="true"
+		></div>
+		<div use:reveal class="relative z-10 max-w-4xl mx-auto text-center">
+			<h3 class="font-display text-5xl sm:text-7xl font-semibold tracking-tight leading-[0.95] text-brandLight mb-10">
+				{$t('services_page.cta_title')}
+				<span class="block italic text-brandAccent blue-glow mt-2">
+					{$t('services_page.cta_highlight')}
+				</span>
+			</h3>
+			<a href="/contact" class="btn-primary">
+				<span>{$t('services_page.cta_btn')}</span>
+				<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6 6 6-6 6" />
+				</svg>
+			</a>
+		</div>
+	</section>
+</div>

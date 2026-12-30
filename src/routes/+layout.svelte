@@ -1,52 +1,66 @@
 <script lang="ts">
-    import '../app.css';
-    import Navbar from '$lib/components/Navbar.svelte';
-    import Footer from '$lib/components/Footer.svelte';
-    import favicon from '$lib/assets/favicon.svg';
-    import { page } from '$app/state';
-    import Toaster from '$lib/components/Toaster.svelte';
-    import { onNavigate } from '$app/navigation';
-    import CookieConsent from '$lib/components/CookieConsent.svelte';
+	import '../app.css';
+	import { browser } from '$app/environment';
+	import { onNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import favicon from '$lib/assets/favicon.svg';
+	import CookieConsent from '$lib/components/CookieConsent.svelte';
+	import Footer from '$lib/components/Footer.svelte';
+	import Navbar from '$lib/components/Navbar.svelte';
+	import Toaster from '$lib/components/Toaster.svelte';
+	import { locale } from 'svelte-i18n';
 
-    let { children } = $props();
+	let { children } = $props();
 
-    const hideLayout = $derived(
-    page.url.pathname.startsWith('/admin') || 
-    page.url.pathname.startsWith('/usluge')
-);
+	const hideLayout = $derived(page.url.pathname.startsWith('/admin'));
 
-    onNavigate((navigation) => {
-        // if view transation is not posiible - contune normally
-        if (!document.startViewTransition) return;
+	$effect(() => {
+		if (browser && $locale) {
+			document.documentElement.lang = $locale === 'en' ? 'en' : 'hr';
+		}
+	});
 
-        return new Promise((resolve) => {
-            document.startViewTransition(async () => {
-                resolve();
-                // wait to laod site 
-                await navigation.complete;
-            });
-        });
-    });
+	onNavigate((navigation) => {
+		if (!document.startViewTransition) return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+		return new Promise((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				await navigation.complete;
+			});
+		});
+	});
 </script>
 
 <svelte:head>
-    <link rel="icon" href="{favicon}" />
-    <title>Horse Master</title>
+	<link rel="icon" href={favicon} />
+	<title>Horse Master</title>
 </svelte:head>
 
-<div class="flex flex-col min-h-screen font-sans text-brandLight antialiased bg-brandDark">
-    {#if !hideLayout}
-        <Navbar />
-    {/if}
+<!-- Ambient background glow + subtle inline grain -->
+<div class="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
+	<div class="absolute -top-32 -left-32 w-[45vw] h-[45vw] bg-brandBlue/[0.06] blur-[140px] rounded-full"></div>
+	<div class="absolute -bottom-32 -right-32 w-[45vw] h-[45vw] bg-brandDeep/30 blur-[140px] rounded-full"></div>
+</div>
+<div
+	class="fixed inset-0 pointer-events-none z-[900] opacity-[0.025] grain-overlay"
+	aria-hidden="true"
+></div>
 
-    <Toaster />
-    <CookieConsent />
+<div class="relative z-10 flex flex-col min-h-screen font-sans text-brandLight antialiased">
+	{#if !hideLayout}
+		<Navbar />
+	{/if}
 
-    <main class="flex-grow {hideLayout ? '' : 'pt-0 pb-24 sm:pb-0'}">
-        {@render children()}
-    </main>
+	<Toaster />
+	<CookieConsent />
 
-    {#if !hideLayout}
-        <Footer />
-    {/if}
+	<main class="flex-grow">
+		{@render children()}
+	</main>
+
+	{#if !hideLayout}
+		<Footer />
+	{/if}
 </div>

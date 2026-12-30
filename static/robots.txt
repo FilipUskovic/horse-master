@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /login
 
-Sitemap: https://horse-master.vercel.app/sitemap.xml 
+Sitemap: https://horsemaster.hr/sitemap.xml
